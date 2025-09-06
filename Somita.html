@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Agriculture Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+    </style>
+</head>
+
+<body class="p-6 md:p-10">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-xl overflow-hidden">
+        <!-- Header -->
+        <div class="p-6 md:p-8 bg-green-700 text-white text-center">
+            <h1 class="text-3xl md:text-4xl font-extrabold mb-2">AI-Powered Agriculture</h1>
+            <p class="text-green-200 text-sm md:text-base">Proactive insights for healthier crops.</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="p-6 md:p-8 space-y-4">
+            <p class="text-lg text-gray-700">Enter the coordinates of the field to analyze.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="text" id="latitude" placeholder="Latitude (e.g., 30.7)"
+                    class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 transition duration-300"
+                    value="30.76">
+                <input type="text" id="longitude" placeholder="Longitude (e.g., 76.8)"
+                    class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 transition duration-300"
+                    value="76.78">
+            </div>
+            <button onclick="fetchImages()"
+                class="w-full px-6 py-3 bg-green-500 text-white font-bold rounded-lg shadow-md hover:bg-green-600 transition duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                Analyze Field
+            </button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="hidden p-6 text-center text-green-700">
+            <svg class="animate-spin h-8 w-8 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none"
+                viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                </path>
+            </svg>
+            <p class="mt-2">Fetching satellite data and running analysis...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="hidden p-6 md:p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="flex flex-col items-center">
+                    <h2 class="text-xl font-bold mb-2">True Color Image</h2>
+                    <img id="trueColorImage" src="" alt="True Color Satellite Image"
+                        class="w-full h-auto rounded-lg shadow-md border border-gray-200">
+                </div>
+                <div class="flex flex-col items-center">
+                    <h2 class="text-xl font-bold mb-2">NDVI Health Map</h2>
+                    <img id="ndviImage" src="" alt="NDVI Satellite Image"
+                        class="w-full h-auto rounded-lg shadow-md border border-gray-200">
+                </div>
+            </div>
+
+            <!-- Prediction & Analysis -->
+            <div class="bg-gray-100 p-6 rounded-lg shadow-inner">
+                <h3 class="text-2xl font-bold mb-4 text-center">AI-Powered Insights</h3>
+                <div class="space-y-4">
+                    <p class="text-lg font-medium text-gray-700">
+                        <span class="font-bold">Average NDVI:</span> <span id="avgNdvi" class="text-green-700"></span>
+                    </p>
+                    <p class="text-lg font-medium text-gray-700">
+                        <span class="font-bold">Simulated Soil Moisture:</span> <span id="soilMoisture"
+                            class="text-blue-600"></span>%
+                    </p>
+                    <div id="predictionMessage" class="px-4 py-3 rounded-lg font-bold text-center"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Section -->
+        <div id="error" class="hidden p-6 md:p-8 bg-red-100 text-red-700 rounded-b-lg">
+            <p id="errorMessage" class="text-center font-medium"></p>
+        </div>
+
+    </div>
+
+    <script>
+        // Evalscript for True Color Image
+        const trueColorEvalscript = `
+            //VERSION=3
+            function setup() {
+                return {
+                    input: [{
+                        bands: ["B04", "B03", "B02"]
+                    }],
+                    output: {
+                        bands: 3,
+                        sampleType: "UINT8"
+                    }
+                };
+            }
+            function evaluatePixel(samples) {
+                return [samples.B04 * 2.5, samples.B03 * 2.5, samples.B02 * 2.5];
+            }
+        `;
+
+        // Evalscript for NDVI Image with color-mapping
+        const ndviEvalscript = `
+            //VERSION=3
+            function setup() {
+              return {
+                input: [{
+                  bands: ["B04", "B08", "dataMask"]
+                }],
+                output: {
+                  bands: 4
+                }
+              };
+            }
+            function evaluatePixel(samples) {
+              const ndvi = (samples.B08 - samples.B04) / (samples.B08 + samples.B04);
+              const val = Math.min(Math.max(ndvi, -1), 1);
+              let r = 0, g = 0, b = 0;
+              let alpha = samples.dataMask;
+              
+              if (val < 0.1) {
+                  r = 139 / 255; g = 69 / 255; b = 19 / 255; // Brown for bare soil
+              } else if (val < 0.4) {
+                  r = 255 / 255; g = 255 / 255; b = 0 / 255; // Yellow for stressed vegetation
+              } else {
+                  const greenness = (val - 0.4) / 0.6; // Scale green value
+                  g = greenness;
+              }
+              
+              return [r * 255, g * 255, b * 255, alpha * 255];
+            }
+        `;
+
+        async function fetchImages() {
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lon = parseFloat(document.getElementById('longitude').value);
+
+            // Simple validation
+            if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                displayError("Please enter valid latitude and longitude.");
+                return;
+            }
+
+            showLoading();
+            hideResults();
+            hideError();
+
+            try {
+                // Step 1: Get the access token
+                const accessToken = await getToken();
+                if (!accessToken) {
+                    throw new Error("Could not get access token from backend");
+                }
+
+                // Define the bounding box
+                const bbox = [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005];
+
+                // Step 2: Fetch True Color image
+                const trueColorPayload = {
+                    "input": {
+                        "bounds": { "bbox": bbox, "properties": { "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" } },
+                        "data": [{ "type": "sentinel-2-l2a", "dataFilter": { "timeRange": { "from": "2025-08-20T00:00:00Z", "to": "2025-08-21T23:59:59Z" } } }]
+                    },
+                    "output": { "width": 512, "height": 512, "responses": [{ "identifier": "default", "format": { "type": "image/jpeg" } }] },
+                    "evalscript": trueColorEvalscript
+                };
+                const trueColorResponse = await fetch('https://services.sentinel-hub.com/api/v1/process', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(trueColorPayload)
+                });
+                if (!trueColorResponse.ok) {
+                    const errorText = await trueColorResponse.text();
+                    throw new Error(`True Color API error: ${trueColorResponse.status} - ${errorText}`);
+                }
+                const trueColorBlob = await trueColorResponse.blob();
+                document.getElementById('trueColorImage').src = URL.createObjectURL(trueColorBlob);
+
+
+                // Step 3: Fetch NDVI image
+                const ndviPayload = {
+                    "input": {
+                        "bounds": { "bbox": bbox, "properties": { "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" } },
+                        "data": [{ "type": "sentinel-2-l2a", "dataFilter": { "timeRange": { "from": "2025-08-20T00:00:00Z", "to": "2025-08-21T23:59:59Z" } } }]
+                    },
+                    "output": { "width": 512, "height": 512, "responses": [{ "identifier": "default", "format": { "type": "image/png" } }] },
+                    "evalscript": ndviEvalscript
+                };
+                const ndviResponse = await fetch('https://services.sentinel-hub.com/api/v1/process', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ndviPayload)
+                });
+                if (!ndviResponse.ok) {
+                    const errorText = await ndviResponse.text();
+                    throw new Error(`NDVI API error: ${ndviResponse.status} - ${errorText}`);
+                }
+                const ndviBlob = await ndviResponse.blob();
+                document.getElementById('ndviImage').src = URL.createObjectURL(ndviBlob);
+
+
+                // --- Simple AI Prediction (Simulated) ---
+                const mockSoilMoisture = 15; // Simulated sensor data
+                const avgNdvi = 0.45; // Simulated average NDVI based on visual appearance
+                let prediction = "";
+                let predictionClass = "";
+
+                if (avgNdvi < 0.3) {
+                    prediction = "Severe stress detected. Likely due to bare soil or water.";
+                    predictionClass = "bg-red-100 text-red-700";
+                } else if (avgNdvi < 0.6 && mockSoilMoisture < 20) {
+                    prediction = "High risk of drought stress. Immediate action needed.";
+                    predictionClass = "bg-yellow-100 text-yellow-700";
+                } else {
+                    prediction = "Crops are healthy and thriving.";
+                    predictionClass = "bg-green-100 text-green-700";
+                }
+
+                // Display results
+                document.getElementById('avgNdvi').textContent = avgNdvi.toFixed(3);
+                document.getElementById('soilMoisture').textContent = mockSoilMoisture;
+                document.getElementById('predictionMessage').textContent = prediction;
+                document.getElementById('predictionMessage').className = `px-4 py-3 rounded-lg font-bold text-center ${predictionClass}`;
+
+                showResults();
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                displayError("Failed to fetch data: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // --- UI Helper Functions ---
+        function showLoading() {
+            document.getElementById('loading').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function showResults() {
+            document.getElementById('results').classList.remove('hidden');
+        }
+
+        function hideResults() {
+            document.getElementById('results').classList.add('hidden');
+        }
+
+        function displayError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('error').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        async function test(){
+            try{
+                const res = await fetch("http://localhost:3000/test", {
+                    method: "GET"
+                });
+                const data = await res.json();
+                console.log("Test response:", data);
+            } catch (error) {
+                console.error("Error fetching test data:", error);
+            }
+        }
+        async function getToken() {
+            try {
+                const res = await fetch("http://localhost:3000/get-token", {
+                    method: "POST"
+                });
+                const data = await res.json();
+                console.log("Token:", data.access_token);
+                return data.access_token;
+            } catch (err) {
+                console.error("Frontend error fetching token:", err);
+            }
+        }
+        test();
+        getToken();
+    </script>
+</body>
+
+</html>
