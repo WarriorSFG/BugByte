@@ -6,6 +6,10 @@ export default function AgricultureDashboard() {
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState(null);
     const [error, setError] = useState("");
+    const [imageType, setImageType] = useState("");
+    const [selectedCrop, setSelectedCrop] = useState("");
+    const [uploadedFile, setUploadedFile] = useState(null);
+    const [predictionResult, setPredictionResult] = useState(null);
 
     // Keep track of object URLs so we can revoke when replaced/unmounted
     const objectUrlsRef = useRef([]);
@@ -166,6 +170,34 @@ export default function AgricultureDashboard() {
         }
     };
 
+    const handleUploadPredict = async () => {
+        if (!imageType || !selectedCrop || !uploadedFile) {
+            setError("Please select all options and upload an image.");
+            return;
+        }
+        setError("");
+        setPredictionResult(null);
+
+        try {
+            const formData = new FormData();
+            formData.append("file", uploadedFile);
+            formData.append("imageType", imageType);
+            formData.append("crop", selectedCrop);
+
+            const res = await fetch("http://localhost:3000/custom-predict", {
+                method: "POST",
+                body: formData,
+            });
+
+            if (!res.ok) throw new Error(`Custom prediction error: ${res.status}`);
+            const data = await res.json();
+            setPredictionResult(data);
+        } catch (err) {
+            console.error("Upload predict error:", err);
+            setError(err.message || "Error during custom prediction");
+        }
+    };
+
     return (
         <div className="p-6 md:p-10">
             <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
@@ -295,6 +327,93 @@ export default function AgricultureDashboard() {
                                     {results.prediction}
                                 </div>
                             </div>
+                        </div>
+                        {/* --- NEW Custom Prediction Section --- */}
+                        <div className="mt-12 bg-gray-50 p-8 rounded-xl shadow-inner border border-gray-200">
+                            <h3 className="text-2xl font-bold mb-6 text-center text-gray-800">
+                                🌾 Custom Image Prediction
+                            </h3>
+
+                            {/* Step 1: Select Image Type */}
+                            <div className="mb-6">
+                                <label className="block font-semibold text-gray-700 mb-2">
+                                    Select Image Type:
+                                </label>
+                                <select
+                                    value={imageType}
+                                    onChange={(e) => {
+                                        setImageType(e.target.value);
+                                        setSelectedCrop("");
+                                        setUploadedFile(null);
+                                        setPredictionResult(null);
+                                    }}
+                                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+                                >
+                                    <option value="">-- Choose --</option>
+                                    <option value="hyperspectral">Hyperspectral</option>
+                                    <option value="rgb">RGB</option>
+                                </select>
+                            </div>
+
+                            {/* Step 2: Select Crop */}
+                            {imageType && (
+                                <div className="mb-6">
+                                    <label className="block font-semibold text-gray-700 mb-2">
+                                        Select Crop:
+                                    </label>
+                                    <select
+                                        value={selectedCrop}
+                                        onChange={(e) => setSelectedCrop(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+                                    >
+                                        <option value="">-- Choose Crop --</option>
+                                        <option value="wheat">Tomato</option>
+                                        <option value="rice">Potato</option>
+                                        <option value="maize">Maize</option>
+                                        <option value="cotton">Cotton</option>
+                                    </select>
+                                </div>
+                            )}
+
+                            {/* Step 3: Upload Image */}
+                            {selectedCrop && (
+                                <div className="mb-6">
+                                    <label className="block font-semibold text-gray-700 mb-2">
+                                        Upload Image:
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            setUploadedFile(e.target.files[0]);
+                                            setPredictionResult(null);
+                                        }}
+                                        className="w-full px-4 py-2"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Step 4: Predict Button */}
+                            {uploadedFile && (
+                                <button
+                                    onClick={handleUploadPredict}
+                                    className="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition duration-300"
+                                >
+                                    🔍 Predict
+                                </button>
+                            )}
+
+                            {/* Prediction Result */}
+                            {predictionResult && (
+                                <div className="mt-6 p-6 bg-white border border-gray-200 rounded-xl shadow-md">
+                                    <h4 className="text-xl font-bold mb-4 text-gray-800 text-center">
+                                        🧾 Prediction Result
+                                    </h4>
+                                    <pre className="text-sm text-gray-700 bg-gray-100 p-4 rounded-lg overflow-x-auto">
+                                        {JSON.stringify(predictionResult, null, 2)}
+                                    </pre>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

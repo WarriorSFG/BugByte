@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Precision Agriculture Design System - Earth meets Technology */
+
+@layer base {
+  :root {
+    /* Core Background & Text */
+    --background: 48 20% 97%;
+    --foreground: 125 15% 12%;
+
+    /* Cards & Surfaces */
+    --card: 0 0% 100%;
+    --card-foreground: 125 15% 12%;
+
+    /* Interactive Elements */
+    --popover: 0 0% 100%;
+    --popover-foreground: 125 15% 12%;
+
+    /* Primary - Agricultural Green */
+    --primary: 125 45% 35%;
+    --primary-foreground: 0 0% 98%;
+    --primary-light: 125 35% 55%;
+    --primary-dark: 125 55% 25%;
+
+    /* Secondary - Earth Brown */
+    --secondary: 32 25% 88%;
+    --secondary-foreground: 125 15% 12%;
+
+    /* Muted Elements */
+    --muted: 48 15% 92%;
+    --muted-foreground: 125 8% 45%;
+
+    /* Accent - Sky Blue for Tech Elements */
+    --accent: 205 85% 92%;
+    --accent-foreground: 205 75% 25%;
+
+    /* Status Colors */
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 125 55% 45%;
+    --success-foreground: 0 0% 98%;
+    --warning: 45 95% 55%;
+    --warning-foreground: 45 25% 15%;
+
+    /* Borders & Inputs */
+    --border: 125 15% 85%;
+    --input: 125 15% 85%;
+    --ring: 125 45% 35%;
+
+    /* Agricultural Gradients */
+    --gradient-earth: linear-gradient(135deg, hsl(125 45% 35%), hsl(85 55% 45%));
+    --gradient-sky: linear-gradient(135deg, hsl(205 85% 65%), hsl(195 75% 55%));
+    --gradient-field: linear-gradient(180deg, hsl(85 55% 45%), hsl(125 45% 35%));
+    --gradient-tech: linear-gradient(135deg, hsl(205 85% 65%), hsl(260 85% 65%));
+
+    /* Shadows with Agricultural Theme */
+    --shadow-earth: 0 10px 30px -10px hsl(125 45% 35% / 0.3);
+    --shadow-crop: 0 20px 40px -15px hsl(85 55% 45% / 0.25);
+    --shadow-tech: 0 15px 35px -10px hsl(205 85% 65% / 0.3);
+
+    /* Animation & Transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-spring: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
